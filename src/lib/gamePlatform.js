@@ -16,8 +16,8 @@ function normalize(value) {
 }
 
 const mobileDevices = [
-  /\bi[ .]?(?:phone|pad(?: ?os)?|o[ .]?s|pod)(?![a-z])/,
-  /\b(?:android|andriod|andreoid|andorid|andrid|androyd|droid|apk)(?![a-z])/,
+  /\bi[ .]?(?:phones?|pads?(?: ?os)?|o[ .]?s|pods?)(?![a-z])/,
+  /\b(?:android(?:tv)?|andriod|andreoid|andorid|andrid|androyd|droid|apk)(?![a-z])/,
   /\b(?:apple arcade|google ?play|play ?store|app ?store)\b/,
 ];
 const genericDevice = /\b(?:mobile|(?:smart|cell) ?phones?|phones?|tablets?)\b/;
@@ -40,9 +40,9 @@ export function validateContact({ reason, platform, game_title, website, message
   const system = normalize(platform);
   const title = normalize(game_title);
   const body = normalize(message);
-  const gameRequest = gameReasons.has(String(reason ?? "").trim()) || Boolean(title);
+  const gameReason = gameReasons.has(String(reason ?? "").trim());
   const pitch = pitchSignals.some(pattern => pattern.test(body));
-  const required = gameRequest || (pitch && /\b(?:game|demo|rom)\b/.test(body));
+  const required = gameReason || Boolean(title) || (pitch && /\b(?:game|demo|rom)\b/.test(body));
   const errors = { game_title: "", website: "", platform: "", message: "" };
 
   if (mentionsMobile(system) || genericDevice.test(system) || mobileStore.test(system)) {
@@ -55,9 +55,13 @@ export function validateContact({ reason, platform, game_title, website, message
     errors.game_title = mobileError;
   }
   // A phone running a Game Boy emulator isn't the game's target platform.
-  const mobilePitch = (pitch || gameRequest) && body.split(/[!?]|\.\s/).some(sentence =>
-    mentionsMobile(sentence) && !(system && /\bemulat\w*/.test(sentence))
-  );
+  const mobilePitch = body.split(/[!?]|\.\s/).some(sentence => {
+    if (!mentionsMobile(sentence)) return false;
+    if (/\bemulat\w*/.test(sentence) && !/\b(?:game|app|release) (?:for|on)\b/.test(sentence)) return false;
+    const gameDescription = /\b(?:game|app|demo|download|available|released|platform)\b/.test(sentence);
+    const announcement = /\b(?:new|sharing|introducing|for review)\b/.test(sentence) && !body.includes("?");
+    return gameReason || pitch || (gameDescription && (title || announcement));
+  });
   if (mobileStore.test(body) || mobilePitch) {
     errors.message = mobileError;
   }

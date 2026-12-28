@@ -23,6 +23,7 @@ test("handhelds, homebrew and desktop systems are welcome", () => {
     assert.deepEqual(issues({...review, platform}), [], platform);
   }
   assert.deepEqual(issues({...review, platform: "Game Boy", message: "My game is a Game Boy ROM. You can also use an emulator on Android."}), []);
+  assert.equal(validateContact({...review, platform: "  ", message: "You can use a Game Boy emulator on Android."}).errors.message, "");
   assert.deepEqual(issues({...review, platform: "Steam", game_title: "Mobile Suit Gundam", message: "Please review Mobile Suit Gundam. My phone number is in the press kit."}), []);
 });
 
@@ -38,7 +39,7 @@ test("mobile pitches and store links cannot move to a different category", () =>
   for (const message of [
     "Please review my iPhone game.", "Check out our new Android game!", "Here’s an iPhone game for you.",
     "I have an iOS game I'd love to share.", "Review request for an Android game",
-    "My game is available now on Google Play.", "We made an iPad game.",
+    "My game is available now on Google Play.", "We made an iPad game.", "New iOS game for review!",
     "Would you review my app for Android?", "https://apps.apple.com/us/app/foo/id123",
     "Get it at https://play.google.com/store/apps/details?id=sample",
   ]) {
@@ -50,6 +51,7 @@ test("mobile pitches and store links cannot move to a different category", () =>
 });
 
 test("ordinary questions and podcast requests can mention a phone", () => {
+  assert.deepEqual(issues({...question, platform: "SNES", game_title: "Homebrew Adventure", message: "The podcast won’t play on my iPhone."}), []);
   for (const reason of ["Podcast guest / interview", "Sponsorship / partnership", "General question", "Other"]) {
     for (const message of ["Your podcast won’t play on my iPhone.", "Which emulator do you use on Android?", "Can I watch your streams on mobile?", "My phone won't load your site.", "Do you cover iPhone games?"]) {
       assert.deepEqual(issues({ reason, message, website: "https://podcasts.apple.com/us/podcast/example" }), [], message);
