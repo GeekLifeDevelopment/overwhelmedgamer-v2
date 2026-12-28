@@ -135,12 +135,14 @@ const organizationSchema = {
           </label>
           <input
             type="text"
+            aria-describedby="game-title-error"
             id="game-title"
             name="game_title"
             maxLength="220"
             placeholder="Name of the game you'd like me to try"
             class="form-input"
           />
+          <p id="game-title-error" class="text-sm text-[#ff9393] empty:hidden" role="alert"></p>
         </div>
 
         <!-- Website/Game Link -->
@@ -150,11 +152,13 @@ const organizationSchema = {
           </label>
           <input
             type="url"
+            aria-describedby="website-error"
             id="website"
             name="website"
             placeholder="https://example.com (Optional)"
             class="form-input"
           />
+          <p id="website-error" class="text-sm text-[#ff9393] empty:hidden" role="alert"></p>
         </div>
 
         <!-- Reason for Reaching Out -->
@@ -178,15 +182,22 @@ const organizationSchema = {
         <!-- Platform/System -->
         <div class="form-group">
           <label for="platform" class="form-label">
-            Platform / System
+            Platform / System <span id="platform-required" class="text-[var(--color-accent)]" aria-hidden="true">*</span>
           </label>
           <input
             type="text"
             id="platform"
             name="platform"
-            placeholder="e.g., NES, SNES, Game Boy, PC, etc. (Optional)"
+            required
+            placeholder="e.g., Game Boy, NES, Switch, PC"
+            aria-describedby="platform-help platform-error"
             class="form-input"
           />
+          <p id="platform-help" class="text-sm text-[var(--color-muted)]">
+            Required for game pitches. Game Boy and other handheld consoles are welcome. I can’t cover phone or tablet games right now.
+          </p>
+          <p id="platform-error" class="text-sm text-[#ff9393] empty:hidden" role="alert"></p>
+          <noscript>For messages unrelated to games, enter “N/A”.</noscript>
         </div>
 
         <!-- Release Status -->
@@ -211,6 +222,7 @@ const organizationSchema = {
             Message <span class="text-[var(--color-accent)]">*</span>
           </label>
           <textarea
+            aria-describedby="message-error"
             id="message"
             name="message"
             required
@@ -218,6 +230,7 @@ const organizationSchema = {
             placeholder="Tell me about your game, idea, or question..."
             class="form-input resize-none"
           ></textarea>
+          <p id="message-error" class="text-sm text-[#ff9393] empty:hidden" role="alert"></p>
         </div>
 
         <!-- Submit Button -->
@@ -241,6 +254,55 @@ const organizationSchema = {
 
   <SiteFooter brand={siteMeta.title} />
 </BaseLayout>
+
+<script>
+  import { validateContact } from "../lib/gamePlatform.js";
+
+  const form = document.querySelector<HTMLFormElement>('form[name="contact"]')!;
+  const reason = form.querySelector<HTMLSelectElement>("#reason")!;
+  const marker = document.getElementById("platform-required")!;
+  const fields = {
+    game_title: form.querySelector<HTMLInputElement>("#game-title")!,
+    website: form.querySelector<HTMLInputElement>("#website")!,
+    platform: form.querySelector<HTMLInputElement>("#platform")!,
+    message: form.querySelector<HTMLTextAreaElement>("#message")!,
+  };
+
+  function validate(showMissing = false) {
+    const { required, errors } = validateContact({
+      reason: reason.value,
+      game_title: fields.game_title.value,
+      website: fields.website.value,
+      platform: fields.platform.value,
+      message: fields.message.value,
+    });
+    fields.platform.required = required;
+    marker.hidden = !required;
+
+    for (const name of Object.keys(fields) as Array<keyof typeof fields>) {
+      const field = fields[name];
+      const feedback = document.getElementById(field.id + "-error")!;
+      field.setCustomValidity(errors[name]);
+      const visible = showMissing || field.value ? errors[name] : "";
+      if (feedback.textContent !== visible) feedback.textContent = visible;
+      if (visible) field.setAttribute("aria-invalid", "true");
+      else field.removeAttribute("aria-invalid");
+    }
+    return !Object.values(errors).some(Boolean);
+  }
+
+  form.addEventListener("input", () => validate());
+  form.addEventListener("change", () => validate());
+  form.addEventListener("invalid", () => validate(true), true);
+  form.addEventListener("submit", (event) => {
+    if (!validate(true)) {
+      event.preventDefault();
+      form.reportValidity();
+    }
+  });
+  window.addEventListener("pageshow", () => validate());
+  validate();
+</script>
 
 <style>
   .form-group {

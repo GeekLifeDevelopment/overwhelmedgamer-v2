@@ -1,3 +1,4 @@
+import { validateContact } from "../../src/lib/gamePlatform.js";
 import {createHmac,createHash} from 'node:crypto';
 
 // This handler receives Netlify's own verified formSubmitted event.
@@ -17,6 +18,7 @@ export default {
     if(!form||typeof form!=='object')return;
     if(form['form-name']&&form['form-name']!=='contact')return;
     if(!GAME_REASONS.has(String(form.reason||'').trim()))return;
+    if (Object.values(validateContact(form).errors).some(Boolean)) return;
     const secret=process.env.OG_GAME_INTAKE_SHARED_SECRET;
     if(!secret||secret.length<32){
       console.error('Game form forwarder disabled: required secure connection is not configured.');
